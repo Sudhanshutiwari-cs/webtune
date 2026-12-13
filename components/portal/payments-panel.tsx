@@ -99,7 +99,9 @@ export function PaymentsPanel({
   }, [initialProcessPaymentId, payments, onClearInitialProcessPayment])
 
   const eligibleRecipients =
-    currentUser.role === 'admin' ? employees : [currentUser]
+    currentUser.role === 'admin'
+      ? employees.filter((e) => e.role !== 'admin')
+      : [currentUser]
 
   const [formEmployeeId, setFormEmployeeId] = useState(currentUser.id)
   const [formType, setFormType] = useState<PaymentType>(
@@ -258,7 +260,9 @@ export function PaymentsPanel({
 
   const activeEmployeesMissingPayroll = employees.filter(
     (emp) =>
+      emp.role !== 'admin' &&
       emp.status === 'active' &&
+      emp.monthlySalary > 0 &&
       !payments.some(
         (p) =>
           p.employeeId === emp.id &&
@@ -294,23 +298,27 @@ export function PaymentsPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => openPayoutModal(false)}
-            className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#141c2e] shadow-xs transition-colors hover:border-[#0a5cf0] hover:text-[#0a5cf0]"
-          >
-            <Wallet className="size-4 text-violet-600" />
-            {currentUser.payoutDetails ? 'Update Payment Mode' : 'Set Payment Mode'}
-          </button>
+          {currentUser.role === 'employee' && (
+            <>
+              <button
+                type="button"
+                onClick={() => openPayoutModal(false)}
+                className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#141c2e] shadow-xs transition-colors hover:border-[#0a5cf0] hover:text-[#0a5cf0]"
+              >
+                <Wallet className="size-4 text-violet-600" />
+                {currentUser.payoutDetails ? 'Update Payment Mode' : 'Set Payment Mode'}
+              </button>
 
-          <button
-            type="button"
-            onClick={() => openPayoutModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
-          >
-            <Plus className="size-4" />
-            {currentUser.payoutDetails?.upiId ? 'Update UPI' : 'Add UPI'}
-          </button>
+              <button
+                type="button"
+                onClick={() => openPayoutModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-700 transition-colors hover:bg-sky-100"
+              >
+                <Plus className="size-4" />
+                {currentUser.payoutDetails?.upiId ? 'Update UPI' : 'Add UPI'}
+              </button>
+            </>
+          )}
 
           {currentUser.role === 'admin' && (
             <button
@@ -335,61 +343,63 @@ export function PaymentsPanel({
       </div>
 
       {/* Employee Receiving Payment Mode Card */}
-      <section
-        aria-label="Your receiving payment mode"
-        className="flex flex-col justify-between gap-4 rounded-2xl border border-violet-100 bg-white/95 p-5 shadow-[0_8px_30px_-12px_rgba(99,102,241,0.15)] sm:flex-row sm:items-center"
-      >
-        <div className="flex items-start gap-3.5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#38a8f8] to-[#3ee0f5] text-white shadow-md shadow-sky-200">
-            <Landmark className="size-5" />
-          </span>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
-              Your Receiving Payment Mode
-            </p>
-            {currentUser.payoutDetails ? (
-              <>
-                <p className="mt-0.5 text-sm font-bold text-[#141c2e]">
-                  {PAYOUT_MODE_LABELS[currentUser.payoutDetails.mode]} —{' '}
-                  {formatPayoutSummary(currentUser.payoutDetails)}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Account Holder: {currentUser.payoutDetails.accountHolderName} · Updated{' '}
-                  {currentUser.payoutDetails.updatedAt}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="mt-0.5 text-sm font-bold text-orange-700">
-                  No payment mode configured yet
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Add your Bank Account, UPI ID, PayPal, or Wise details so Admin can process your payouts.
-                </p>
-              </>
-            )}
+      {currentUser.role === 'employee' && (
+        <section
+          aria-label="Your receiving payment mode"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-violet-100 bg-white/95 p-5 shadow-[0_8px_30px_-12px_rgba(99,102,241,0.15)] sm:flex-row sm:items-center"
+        >
+          <div className="flex items-start gap-3.5">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#38a8f8] to-[#3ee0f5] text-white shadow-md shadow-sky-200">
+              <Landmark className="size-5" />
+            </span>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
+                Your Receiving Payment Mode
+              </p>
+              {currentUser.payoutDetails ? (
+                <>
+                  <p className="mt-0.5 text-sm font-bold text-[#141c2e]">
+                    {PAYOUT_MODE_LABELS[currentUser.payoutDetails.mode]} —{' '}
+                    {formatPayoutSummary(currentUser.payoutDetails)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Account Holder: {currentUser.payoutDetails.accountHolderName} · Updated{' '}
+                    {currentUser.payoutDetails.updatedAt}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-0.5 text-sm font-bold text-orange-700">
+                    No payment mode configured yet
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Add your Bank Account, UPI ID, PayPal, or Wise details so Admin can process your payouts.
+                  </p>
+                </>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {!currentUser.payoutDetails?.upiId && (
+          <div className="flex flex-wrap items-center gap-2">
+            {!currentUser.payoutDetails?.upiId && (
+              <button
+                type="button"
+                onClick={() => openPayoutModal(true)}
+                className="shrink-0 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+              >
+                + Add UPI ID
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => openPayoutModal(true)}
-              className="shrink-0 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+              onClick={() => openPayoutModal(false)}
+              className="shrink-0 rounded-xl bg-[#0a5cf0] px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 hover:bg-[#084fd0]"
             >
-              + Add UPI ID
+              {currentUser.payoutDetails ? 'Edit Payment Details' : 'Add Payment Mode'}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => openPayoutModal(false)}
-            className="shrink-0 rounded-xl bg-[#0a5cf0] px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-500/20 hover:bg-[#084fd0]"
-          >
-            {currentUser.payoutDetails ? 'Edit Payment Details' : 'Add Payment Mode'}
-          </button>
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* Summary Cards */}
       <div className="grid gap-5 md:grid-cols-3">

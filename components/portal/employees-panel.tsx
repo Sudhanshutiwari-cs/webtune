@@ -172,9 +172,10 @@ export function EmployeesPanel({
 
   const isAdmin = canCreateOrDeleteEmployees(currentUser)
   const isEmployeeRole = currentUser.role === 'employee'
-  const teamMembers = employees.filter((e) => e.department === currentUser.department)
+  const staffEmployees = employees.filter((e) => e.role !== 'admin')
+  const teamMembers = staffEmployees.filter((e) => e.department === currentUser.department)
 
-  const filtered = employees.filter((emp) => {
+  const filtered = staffEmployees.filter((emp) => {
     if (isEmployeeRole) {
       if (emp.department !== currentUser.department) return false
       const q = query.trim().toLowerCase()
@@ -331,9 +332,9 @@ export function EmployeesPanel({
     currentUser.role !== 'admin' &&
     editingEmployee.id === currentUser.id
 
-  const activeCount = employees.filter((e) => e.status === 'active').length
-  const teamHeadsCount = employees.filter((e) => e.role === 'supervisor').length
-  const myTeamCount = employees.filter((e) => e.supervisorId === currentUser.id).length
+  const activeCount = staffEmployees.filter((e) => e.status === 'active').length
+  const teamHeadsCount = staffEmployees.filter((e) => e.role === 'supervisor').length
+  const myTeamCount = staffEmployees.filter((e) => e.supervisorId === currentUser.id).length
 
   return (
     <div className="space-y-6">
@@ -833,7 +834,6 @@ export function EmployeesPanel({
               >
                 <option value="employee">Employee</option>
                 <option value="supervisor">Supervisor (Team Head)</option>
-                <option value="admin">Admin</option>
               </select>
             </div>
 
@@ -1385,7 +1385,8 @@ export function EmployeesPanel({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-[#fbfbfe] px-4 py-3">
                 <p className="text-xs text-slate-600">
-                  {employees.length} accounts · Login route:{' '}
+                  {employees.length} accounts (1 Firm Owner + {staffEmployees.length} Employees) ·
+                  Login route:{' '}
                   <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0a5cf0]">
                     /login
                   </code>

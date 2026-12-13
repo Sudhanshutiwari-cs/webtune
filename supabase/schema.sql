@@ -880,7 +880,8 @@ begin
       actor_id,
       actor_id
     from public.employees e
-    where e.status = 'active'
+    where e.role <> 'admin'
+      and e.status = 'active'
       and e.monthly_salary > 0
       and not exists (
         select 1
@@ -1178,7 +1179,7 @@ insert into public.employees (
   id, name, email, role, title, department, supervisor_id, status,
   monthly_salary, hourly_rate, joined_at, avatar_tone, location
 ) values
-  ('10000000-0000-4000-8000-000000000001', 'Hemang Asthana', 'aarav@webtunedigitals.com', 'admin', 'Operations Director', 'Leadership', null, 'active', 150000, 1200, '2022-03-14', 'from-[#e96bf2] to-[#8a5cf6]', 'Bengaluru, IN'),
+  ('10000000-0000-4000-8000-000000000001', 'Hemang Asthana', 'aarav@webtunedigitals.com', 'admin', 'Firm Owner', 'Leadership', null, 'active', 0, 0, '2022-03-14', 'from-[#e96bf2] to-[#8a5cf6]', 'Bengaluru, IN'),
   ('10000000-0000-4000-8000-000000000002', 'Meera Nair', 'meera@webtunedigitals.com', 'supervisor', 'Team Head — SEO & Content', 'SEO & Content', '10000000-0000-4000-8000-000000000001', 'active', 110000, 900, '2022-09-01', 'from-[#ff9a8b] via-[#f472d0] to-[#c26cf5]', 'Mumbai, IN'),
   ('10000000-0000-4000-8000-000000000003', 'Rohan Deshmukh', 'rohan@webtunedigitals.com', 'supervisor', 'Team Head — Web & CRO', 'Web & CRO', '10000000-0000-4000-8000-000000000001', 'active', 115000, 950, '2023-01-18', 'from-[#38a8f8] to-[#3ee0f5]', 'Pune, IN'),
   ('10000000-0000-4000-8000-000000000004', 'Ananya Verma', 'ananya@webtunedigitals.com', 'employee', 'Senior SEO Strategist', 'SEO & Content', '10000000-0000-4000-8000-000000000002', 'active', 75000, 650, '2023-06-12', 'from-orange-400 via-pink-500 to-fuchsia-500', 'Delhi NCR, IN'),

@@ -158,8 +158,8 @@ export function TasksPanel({
 
   const assignableEmployees =
     currentUser.role === 'admin'
-      ? employees
-      : employees.filter((e) => isInSupervisorScope(currentUser, e))
+      ? employees.filter((e) => e.role !== 'admin')
+      : employees.filter((e) => e.role !== 'admin' && isInSupervisorScope(currentUser, e))
 
   const visibleTasks = tasks.filter((task) => {
     const assignee = employees.find((e) => e.id === task.assigneeId)

@@ -1059,7 +1059,9 @@ export function PortalApp() {
 
     const missing = store.employees.filter(
       (emp) =>
+        emp.role !== 'admin' &&
         emp.status === 'active' &&
+        emp.monthlySalary > 0 &&
         !store.payments.some(
           (p) =>
             p.employeeId === emp.id &&
@@ -1181,11 +1183,12 @@ export function PortalApp() {
     notify(`${paymentId} declined.`)
   }
 
-  // Badge counts scoped by active role
+  // Badge counts scoped by active role (excludes Firm Owner from employee counts)
+  const staffEmployees = store.employees.filter((e) => e.role !== 'admin')
   const scopedEmployeeCount =
     currentUser.role === 'employee'
-      ? store.employees.filter((e) => e.department === currentUser.department).length
-      : store.employees.length
+      ? staffEmployees.filter((e) => e.department === currentUser.department).length
+      : staffEmployees.length
 
   const scopedTaskCount = store.tasks.filter((t) => {
     if (currentUser.role === 'admin') return t.status !== 'completed'

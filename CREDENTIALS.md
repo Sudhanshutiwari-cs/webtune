@@ -14,7 +14,7 @@
 
 | Role | Name | Title | Team / Department | Status | Work Email (Login ID) | Initial Password |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Admin** | Hemang Asthana | Operations Director | Leadership | `active` | `aarav@webtunedigitals.com` | `Admin@2026` |
+| **Firm Owner (Admin)** | Hemang Asthana | Firm Owner | Leadership | `active` | `aarav@webtunedigitals.com` | `Admin@2026` |
 | **Supervisor (Team Head)** | Meera Nair | Team Head — SEO & Content | SEO & Content | `active` | `meera@webtunedigitals.com` | `Team@2026` |
 | **Supervisor (Team Head)** | Rohan Deshmukh | Team Head — Web & CRO | Web & CRO | `active` | `rohan@webtunedigitals.com` | `Team@2026` |
 | **Employee** | Ananya Verma | Senior SEO Strategist | SEO & Content | `active` | `ananya@webtunedigitals.com` | `Work@2026` |

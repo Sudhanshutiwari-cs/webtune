@@ -61,10 +61,10 @@ const ROLE_MATRIX: Array<{
 }> = [
   {
     role: 'admin',
-    title: 'Admin',
-    employeesRule: 'Create, edit, assign team heads & deactivate',
+    title: 'Firm Owner (Admin)',
+    employeesRule: 'Hire, assign team heads, issue creds & deactivate',
     tasksRule: 'Create, assign & approve via deliverable review',
-    paymentsRule: 'Run payroll, final approve & mark Paid',
+    paymentsRule: 'Run payroll, review details & settle with UTR',
   },
   {
     role: 'supervisor',
@@ -91,12 +91,13 @@ export function OverviewPanel({
   onReviewTask,
   onDisbursePayment,
 }: OverviewPanelProps) {
+  const staffEmployees = employees.filter((e) => e.role !== 'admin')
   const scopedEmployees =
     currentUser.role === 'admin'
-      ? employees
+      ? staffEmployees
       : currentUser.role === 'supervisor'
-        ? employees.filter((e) => isInSupervisorScope(currentUser, e))
-        : employees.filter((e) => e.department === currentUser.department)
+        ? staffEmployees.filter((e) => isInSupervisorScope(currentUser, e))
+        : staffEmployees.filter((e) => e.department === currentUser.department)
 
   const scopedTasks =
     currentUser.role === 'admin'

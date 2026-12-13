@@ -24,7 +24,7 @@ export const PAYOUT_MODE_LABELS: Record<PayoutMode, string> = {
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
-  admin: 'Admin',
+  admin: 'Firm Owner (Admin)',
   supervisor: 'Supervisor (Team Head)',
   employee: 'Employee',
 }
@@ -127,12 +127,12 @@ export const INITIAL_PORTAL_STORE: PortalStore = {
       name: 'Hemang Asthana',
       email: 'aarav@webtunedigitals.com',
       role: 'admin',
-      title: 'Operations Director',
+      title: 'Firm Owner',
       department: 'Leadership',
       supervisorId: null,
       status: 'active',
-      monthlySalary: 150000,
-      hourlyRate: 1200,
+      monthlySalary: 0,
+      hourlyRate: 0,
       joinedAt: '2022-03-14',
       avatarTone: AVATAR_TONES[2],
       location: 'Bengaluru, IN',
