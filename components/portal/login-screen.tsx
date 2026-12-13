@@ -13,11 +13,8 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Sparkles,
-  Users,
 } from 'lucide-react'
 import { Blob, RibbonTopRight } from '@/components/decorations'
-import { INITIAL_PORTAL_STORE, getInitials } from '@/lib/portal-data'
 import { authenticatePortalUser } from '@/lib/portal-auth'
 import { isSupabaseConfigured } from '@/lib/supabase/client'
 import { signInWithSupabase } from '@/lib/supabase/portal-api'
@@ -29,36 +26,6 @@ type PortalLoginScreenProps = {
   onResetDemo?: () => void
 }
 
-const DEMO_QUICK_ACCOUNTS = [
-  {
-    id: 'emp-1',
-    name: 'Aarav Kulkarni',
-    email: 'aarav@webtunedigitals.com',
-    password: 'Admin@2026',
-    avatarTone: 'from-[#e96bf2] to-[#8a5cf6]',
-    badge: 'Admin',
-    summary: 'Full access: Employees, Credentials, Tasks & UTR Payouts',
-  },
-  {
-    id: 'emp-2',
-    name: 'Meera Nair',
-    email: 'meera@webtunedigitals.com',
-    password: 'Team@2026',
-    avatarTone: 'from-[#ff9a8b] via-[#f472d0] to-[#c26cf5]',
-    badge: 'Supervisor',
-    summary: 'Team Head: Assign & monitor team tasks (No Payments)',
-  },
-  {
-    id: 'emp-4',
-    name: 'Ananya Verma',
-    email: 'ananya@webtunedigitals.com',
-    password: 'Work@2026',
-    avatarTone: 'from-orange-400 via-pink-500 to-fuchsia-500',
-    badge: 'Employee',
-    summary: 'Work timer, deliverables, task submission & payout mode',
-  },
-] as const
-
 export function PortalLoginScreen({
   store,
   onAuthenticated,
@@ -69,7 +36,6 @@ export function PortalLoginScreen({
   const [showPassword, setShowPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [showResetHelp, setShowResetHelp] = useState(false)
-  const [showDemoAccounts, setShowDemoAccounts] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
   const emailInputRef = useRef<HTMLInputElement | null>(null)
@@ -114,19 +80,6 @@ export function PortalLoginScreen({
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const fillAccount = (sample: (typeof DEMO_QUICK_ACCOUNTS)[number]) => {
-    const emp = store.employees.find(
-      (e) => e.email.toLowerCase() === sample.email.toLowerCase(),
-    )
-    const cred =
-      (emp ? store.credentialsByEmployeeId[emp.id] : undefined) ??
-      INITIAL_PORTAL_STORE.credentialsByEmployeeId[sample.id]
-    setEmail(emp?.email ?? sample.email)
-    setPassword(cred?.password ?? sample.password)
-    setErrorMessage('')
-    passwordInputRef.current?.focus()
   }
 
   return (
@@ -316,7 +269,7 @@ export function PortalLoginScreen({
           </div>
         </section>
 
-        {/* Right column: Portal Role Info + Demo Accounts Quick-Fill */}
+        {/* Right column: Portal Role Info */}
         <aside className="space-y-5">
           <div className="rounded-3xl bg-[#0a0f24] p-6 text-white shadow-xl shadow-indigo-950/20 sm:p-7">
             <div className="flex items-center gap-2.5">
@@ -357,84 +310,6 @@ export function PortalLoginScreen({
                 </span>
               </li>
             </ul>
-          </div>
-
-          <div className="rounded-3xl border border-violet-100 bg-white/95 p-6 shadow-[0_10px_40px_-15px_rgba(99,102,241,0.18)]">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-4 text-[#0a5cf0]" />
-                <h2 className="text-sm font-bold text-[#141c2e]">
-                  Sample Team Credentials (Quick Fill)
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDemoAccounts((v) => !v)}
-                aria-expanded={showDemoAccounts}
-                className="text-xs font-semibold text-slate-500 hover:text-[#0a5cf0]"
-              >
-                {showDemoAccounts ? 'Hide' : 'Show'}
-              </button>
-            </div>
-
-            {showDemoAccounts && (
-              <div className="mt-4 space-y-2.5">
-                {DEMO_QUICK_ACCOUNTS.map((sample) => {
-                  const emp = store.employees.find(
-                    (e) => e.email.toLowerCase() === sample.email.toLowerCase(),
-                  )
-                  const cred = emp
-                    ? store.credentialsByEmployeeId[emp.id]
-                    : INITIAL_PORTAL_STORE.credentialsByEmployeeId[sample.id]
-                  const displayName = emp?.name ?? sample.name
-                  const displayEmail = emp?.email ?? sample.email
-                  const displayPassword = cred?.password ?? sample.password
-                  const displayTone = emp?.avatarTone ?? sample.avatarTone
-
-                  return (
-                    <div
-                      key={sample.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-[#fbfbfe] px-3.5 py-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={`flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white ${displayTone}`}
-                        >
-                          {getInitials(displayName)}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate text-xs font-bold text-[#141c2e]">{displayName}</p>
-                            <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#0a5cf0]">
-                              {sample.badge}
-                            </span>
-                          </div>
-                          <p className="truncate text-[11px] font-medium text-slate-600">
-                            {displayEmail} · <code className="font-mono">{displayPassword}</code>
-                          </p>
-                          <p className="truncate text-[11px] text-slate-400">{sample.summary}</p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => fillAccount(sample)}
-                        className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0a5cf0] transition-colors hover:border-blue-300 hover:bg-blue-50"
-                      >
-                        Use Login
-                      </button>
-                    </div>
-                  )
-                })}
-
-                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-slate-500">
-                  <Users className="size-3.5 shrink-0 text-violet-500" />
-                  <span>
-                    Any employee created by Admin in <strong>Employees</strong> can sign in above
-                    using their newly generated email &amp; password.
-                  </span>
-                </p>
-              </div>
-            )}
           </div>
         </aside>
       </main>

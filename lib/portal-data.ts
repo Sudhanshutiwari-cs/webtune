@@ -124,7 +124,7 @@ export const INITIAL_PORTAL_STORE: PortalStore = {
   employees: [
     {
       id: 'emp-1',
-      name: 'Aarav Kulkarni',
+      name: 'Hemang Asthana',
       email: 'aarav@webtunedigitals.com',
       role: 'admin',
       title: 'Operations Director',
@@ -561,20 +561,6 @@ export const INITIAL_PORTAL_STORE: PortalStore = {
     },
   ],
   presenceByEmployee: {
-    'emp-1': {
-      isOnline: true,
-      dailySeconds: 5400,
-      shiftStartedAt: null,
-      activeTaskId: null,
-      taskStartedAt: null,
-    },
-    'emp-2': {
-      isOnline: true,
-      dailySeconds: 8100,
-      shiftStartedAt: null,
-      activeTaskId: null,
-      taskStartedAt: null,
-    },
     'emp-4': {
       isOnline: false,
       dailySeconds: 0,

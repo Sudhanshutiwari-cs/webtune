@@ -259,6 +259,7 @@ export function PortalApp() {
   }
 
   const handleToggleOnline = async () => {
+    if (currentUser.role !== 'employee') return
     const nextOnline = !currentPresence.isOnline
     if (liveSupabase) {
       try {
@@ -330,6 +331,7 @@ export function PortalApp() {
   }
 
   const handleStartTaskTimer = async (taskId: string) => {
+    if (currentUser.role !== 'employee') return
     if (!currentPresence.isOnline) {
       notify('Turn your status Online first before starting a task timer.')
       return
@@ -378,6 +380,7 @@ export function PortalApp() {
   }
 
   const handleStopTaskTimer = async () => {
+    if (currentUser.role !== 'employee') return
     if (!currentPresence.activeTaskId || !currentPresence.taskStartedAt) return
     const stoppedId = currentPresence.activeTaskId
     const now = Date.now()
@@ -785,7 +788,11 @@ export function PortalApp() {
     const task = store.tasks.find((t) => t.id === taskId)
     if (!task || !canEditTask(currentUser, task, store.employees)) return
 
-    if (submitForReview && task.assigneeId === currentUser.id) {
+    if (
+      submitForReview &&
+      currentUser.role === 'employee' &&
+      task.assigneeId === currentUser.id
+    ) {
       if (currentPresence.activeTaskId === task.id) {
         notify('Stop the task timer before submitting the task for review.')
         return
@@ -853,7 +860,11 @@ export function PortalApp() {
     }
     if (!canEditTask(currentUser, task, store.employees)) return
 
-    if (status === 'in_review' && task.assigneeId === currentUser.id) {
+    if (
+      status === 'in_review' &&
+      currentUser.role === 'employee' &&
+      task.assigneeId === currentUser.id
+    ) {
       if (currentPresence.activeTaskId === task.id) {
         notify('Stop the task timer before submitting the task for review.')
         return
@@ -1239,17 +1250,19 @@ export function PortalApp() {
       />
 
       <main className="relative z-10 mx-auto max-w-[1280px] px-4 py-8 sm:px-6 md:py-10">
-        <WorkTimerBar
-          currentUser={currentUser}
-          isOnline={currentPresence.isOnline}
-          dailySeconds={liveDailySeconds}
-          activeTask={activeTimerTask}
-          taskElapsedSeconds={liveTaskElapsedSeconds}
-          activeTab={activeTab}
-          onToggleOnline={handleToggleOnline}
-          onStopTaskTimer={handleStopTaskTimer}
-          onOpenTasks={() => setActiveTab('tasks')}
-        />
+        {currentUser.role === 'employee' && (
+          <WorkTimerBar
+            currentUser={currentUser}
+            isOnline={currentPresence.isOnline}
+            dailySeconds={liveDailySeconds}
+            activeTask={activeTimerTask}
+            taskElapsedSeconds={liveTaskElapsedSeconds}
+            activeTab={activeTab}
+            onToggleOnline={handleToggleOnline}
+            onStopTaskTimer={handleStopTaskTimer}
+            onOpenTasks={() => setActiveTab('tasks')}
+          />
+        )}
 
         <div
           role="tabpanel"

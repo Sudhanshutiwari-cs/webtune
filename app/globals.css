@@ -171,6 +171,10 @@ dialog.portal-dialog:modal {
   overflow-y: auto;
 }
 
+dialog.portal-dialog.portal-dialog--wide:modal {
+  width: min(calc(100vw - 2rem), 54rem);
+}
+
 dialog.portal-dialog::backdrop {
   background-color: rgba(10, 15, 36, 0.45);
   backdrop-filter: blur(4px);

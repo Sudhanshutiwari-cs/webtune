@@ -5,8 +5,10 @@ import {
   Building2,
   Check,
   Copy,
+  Download,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   KeyRound,
   MapPin,
   Pencil,
@@ -23,10 +25,12 @@ import {
   normalizeEmail,
   validatePasswordStrength,
 } from '@/lib/portal-auth'
+import { downloadCredentialsPdf } from '@/lib/portal-pdf'
 import {
   AVATAR_TONES,
   DEPARTMENTS,
   EMPLOYEE_STATUS_META,
+  INITIAL_PORTAL_STORE,
   ROLE_LABELS,
   canCreateOrDeleteEmployees,
   canEditEmployee,
@@ -155,6 +159,8 @@ export function EmployeesPanel({
   const [resetError, setResetError] = useState('')
   const [resettingPassword, setResettingPassword] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [credSheetOpen, setCredSheetOpen] = useState(false)
+  const [showSheetPasswords, setShowSheetPasswords] = useState(false)
 
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null)
 
@@ -374,14 +380,29 @@ export function EmployeesPanel({
           )}
 
           {isAdmin && (
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0a5cf0] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-colors hover:bg-[#084fd0]"
-            >
-              <UserPlus className="size-4" />
-              Add Employee
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSheetPasswords(false)
+                  setCopiedKey(null)
+                  setCredSheetOpen(true)
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-xs transition-colors hover:border-violet-300 hover:bg-violet-50"
+              >
+                <FileSpreadsheet className="size-4" />
+                Cred Sheet
+              </button>
+
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0a5cf0] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/25 transition-colors hover:bg-[#084fd0]"
+              >
+                <UserPlus className="size-4" />
+                Add Employee
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -570,7 +591,7 @@ export function EmployeesPanel({
                           >
                             {getInitials(emp.name)}
                           </span>
-                          {presenceByEmployee[emp.id]?.isOnline && (
+                          {emp.role === 'employee' && presenceByEmployee[emp.id]?.isOnline && (
                             <span
                               title="Online now"
                               className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white bg-emerald-500"
@@ -587,7 +608,7 @@ export function EmployeesPanel({
                                 You
                               </span>
                             )}
-                            {presenceByEmployee[emp.id]?.isOnline && (
+                            {emp.role === 'employee' && presenceByEmployee[emp.id]?.isOnline && (
                               <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                                 Online
                               </span>
@@ -1261,6 +1282,240 @@ export function EmployeesPanel({
             </div>
           </div>
         )}
+      </PortalDialog>
+
+      {/* Team Credential Sheet Dialog (Admin only) */}
+      <PortalDialog
+        open={credSheetOpen}
+        onClose={() => setCredSheetOpen(false)}
+        title="Team Login Credential Sheet"
+        subtitle="Portal login IDs, roles, access status, and default/issued credentials."
+        size="wide"
+      >
+        {(() => {
+          const seedByEmail = new Map(
+            Object.values(INITIAL_PORTAL_STORE.credentialsByEmployeeId).map((c) => [
+              normalizeEmail(c.email),
+              c.password,
+            ]),
+          )
+
+          const getSheetRow = (emp: Employee) => {
+            const sessionCred = credentialsByEmployeeId[emp.id]
+            const seedPassword = seedByEmail.get(normalizeEmail(emp.email))
+            const passwordValue = sessionCred?.password ?? seedPassword ?? ''
+            const passwordLabel = sessionCred?.password
+              ? sessionCred.password
+              : seedPassword
+                ? `${seedPassword} (initial)`
+                : 'Set in Supabase Auth'
+            return { emp, passwordValue, passwordLabel }
+          }
+
+          const escapeCsvCell = (raw: string) => {
+            const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+            return `"${safe.replace(/"/g, '""')}"`
+          }
+
+          const handleDownloadCsv = () => {
+            const loginUrl =
+              typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login'
+            const header = [
+              'Name',
+              'Role',
+              'Department',
+              'Status',
+              'Work Email',
+              'Password / Auth',
+              'Login URL',
+            ]
+            const rows = employees.map((emp) => {
+              const { passwordLabel } = getSheetRow(emp)
+              return [
+                emp.name,
+                ROLE_LABELS[emp.role],
+                emp.department,
+                EMPLOYEE_STATUS_META[emp.status].label,
+                emp.email,
+                passwordLabel,
+                loginUrl,
+              ]
+                .map(escapeCsvCell)
+                .join(',')
+            })
+            const csv = [header.map(escapeCsvCell).join(','), ...rows].join('\n')
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = 'webtune-team-credentials.csv'
+            a.click()
+            URL.revokeObjectURL(url)
+          }
+
+          const handleDownloadPdf = () => {
+            downloadCredentialsPdf(
+              employees.map((emp) => {
+                const { passwordLabel } = getSheetRow(emp)
+                return {
+                  name: emp.name,
+                  role: ROLE_LABELS[emp.role],
+                  department: emp.department,
+                  status: EMPLOYEE_STATUS_META[emp.status].label,
+                  email: emp.email,
+                  passwordLabel,
+                }
+              }),
+            )
+          }
+
+          const handleCopySheet = () => {
+            const lines = [
+              '| Name | Role | Team | Status | Work Email | Password / Auth |',
+              '| :--- | :--- | :--- | :--- | :--- | :--- |',
+              ...employees.map((emp) => {
+                const { passwordLabel } = getSheetRow(emp)
+                return `| ${emp.name} | ${ROLE_LABELS[emp.role]} | ${emp.department} | ${EMPLOYEE_STATUS_META[emp.status].label} | ${emp.email} | ${passwordLabel} |`
+              }),
+            ]
+            void copyText('cred-sheet', lines.join('\n'))
+          }
+
+          return (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-[#fbfbfe] px-4 py-3">
+                <p className="text-xs text-slate-600">
+                  {employees.length} accounts · Login route:{' '}
+                  <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0a5cf0]">
+                    /login
+                  </code>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowSheetPasswords((v) => !v)}
+                  aria-pressed={showSheetPasswords}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-200 hover:text-[#0a5cf0]"
+                >
+                  {showSheetPasswords ? (
+                    <>
+                      <EyeOff className="size-3.5" />
+                      Hide Passwords
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="size-3.5" />
+                      Reveal Passwords
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="max-h-[340px] overflow-auto rounded-2xl border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 border-b border-slate-200 bg-[#fbfbfe] text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                    <tr>
+                      <th className="px-3.5 py-2.5">Member</th>
+                      <th className="px-3 py-2.5">Role &amp; Team</th>
+                      <th className="px-3 py-2.5">Email (Login ID)</th>
+                      <th className="px-3 py-2.5">Password / Auth</th>
+                      <th className="px-3.5 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {employees.map((emp) => {
+                      const { passwordValue, passwordLabel } = getSheetRow(emp)
+                      return (
+                        <tr key={emp.id} className="hover:bg-slate-50/70">
+                          <td className="px-3.5 py-2.5">
+                            <p className="font-semibold text-[#141c2e]">{emp.name}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {EMPLOYEE_STATUS_META[emp.status].label}
+                            </p>
+                          </td>
+                          <td className="px-3 py-2.5 text-slate-600">
+                            <p className="font-medium text-slate-800">{ROLE_LABELS[emp.role]}</p>
+                            <p className="text-[11px] text-slate-400">{emp.department}</p>
+                          </td>
+                          <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700">
+                            {emp.email}
+                          </td>
+                          <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700">
+                            {passwordValue
+                              ? showSheetPasswords
+                                ? passwordLabel
+                                : '••••••••••'
+                              : 'Set in Supabase Auth'}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCredSheetOpen(false)
+                                openCredentialsModal(emp)
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50/70 px-2 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100"
+                            >
+                              <KeyRound className="size-3" />
+                              Reset
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopySheet}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-blue-200 hover:text-[#0a5cf0]"
+                  >
+                    {copiedKey === 'cred-sheet' ? (
+                      <>
+                        <Check className="size-3.5 text-emerald-600" />
+                        Sheet Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="size-3.5" />
+                        Copy Markdown Sheet
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadCsv}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-semibold text-[#0a5cf0] hover:bg-blue-100"
+                  >
+                    <Download className="size-3.5" />
+                    Download CSV
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50/70 px-3.5 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-100"
+                  >
+                    <Download className="size-3.5" />
+                    Download PDF
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCredSheetOpen(false)}
+                  className="rounded-xl bg-[#0a5cf0] px-5 py-2 text-sm font-semibold text-white hover:bg-[#084fd0]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )
+        })()}
       </PortalDialog>
 
       {/* Delete Confirmation Dialog */}

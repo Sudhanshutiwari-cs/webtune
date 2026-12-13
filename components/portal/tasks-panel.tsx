@@ -327,10 +327,35 @@ export function TasksPanel({
       )
     }
 
-    if (!isAssignee) {
-      if (canAssignTask(currentUser, task, employees)) {
-        return (
-          <div className={compact ? 'inline-flex items-center gap-1.5' : 'mt-3 flex flex-wrap gap-1.5'}>
+    if (!isAssignee || currentUser.role !== 'employee') {
+      const showStart = isAssignee && task.status === 'todo'
+      const showSubmit = isAssignee && task.status === 'in_progress'
+      const showAssign = canAssignTask(currentUser, task, employees)
+      if (!showStart && !showSubmit && !showAssign) return null
+
+      return (
+        <div className={compact ? 'inline-flex items-center gap-1.5' : 'mt-3 flex flex-wrap gap-1.5'}>
+          {showStart && (
+            <button
+              type="button"
+              onClick={() => onUpdateTaskStatus(task.id, 'in_progress')}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+            >
+              <Play className="size-3 fill-current" />
+              Start Work
+            </button>
+          )}
+          {showSubmit && (
+            <button
+              type="button"
+              onClick={() => setDeliverablesTarget({ task, mode: 'submit' })}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700"
+            >
+              <Send className="size-3" />
+              Submit for Review
+            </button>
+          )}
+          {showAssign && (
             <button
               type="button"
               onClick={() => openEditModal(task)}
@@ -339,10 +364,9 @@ export function TasksPanel({
               <UserCheck className="size-3.5" />
               Assign
             </button>
-          </div>
-        )
-      }
-      return null
+          )}
+        </div>
+      )
     }
 
     // Assignee workflow: Online required -> Start Timer -> Stop Timer -> Submit for Review

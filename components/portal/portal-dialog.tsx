@@ -8,10 +8,18 @@ type PortalDialogProps = {
   onClose: () => void
   title: string
   subtitle?: string
+  size?: 'default' | 'wide'
   children: ReactNode
 }
 
-export function PortalDialog({ open, onClose, title, subtitle, children }: PortalDialogProps) {
+export function PortalDialog({
+  open,
+  onClose,
+  title,
+  subtitle,
+  size = 'default',
+  children,
+}: PortalDialogProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -79,7 +87,7 @@ export function PortalDialog({ open, onClose, title, subtitle, children }: Porta
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="portal-dialog rounded-2xl border border-violet-100 bg-white p-0 text-slate-900 shadow-[0_24px_60px_-15px_rgba(20,28,46,0.28)]"
+      className={`portal-dialog ${size === 'wide' ? 'portal-dialog--wide ' : ''}rounded-2xl border border-violet-100 bg-white p-0 text-slate-900 shadow-[0_24px_60px_-15px_rgba(20,28,46,0.28)]`}
     >
       <div className="relative overflow-hidden border-b border-slate-100 bg-[#fbfbfe] px-6 py-5">
         <div
