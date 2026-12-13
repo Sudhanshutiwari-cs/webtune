@@ -164,7 +164,20 @@ export function EmployeesPanel({
   const defaultSupervisorId =
     employees.find((e) => e.role === 'supervisor')?.id ?? supervisors[0]?.id ?? ''
 
+  const isAdmin = canCreateOrDeleteEmployees(currentUser)
+  const isEmployeeRole = currentUser.role === 'employee'
+  const teamMembers = employees.filter((e) => e.department === currentUser.department)
+
   const filtered = employees.filter((emp) => {
+    if (isEmployeeRole) {
+      if (emp.department !== currentUser.department) return false
+      const q = query.trim().toLowerCase()
+      if (!q) return true
+      return (
+        emp.name.toLowerCase().includes(q) ||
+        emp.department.toLowerCase().includes(q)
+      )
+    }
     if (teamOnly && currentUser.role === 'supervisor' && !isInSupervisorScope(currentUser, emp)) {
       return false
     }
@@ -307,7 +320,6 @@ export function EmployeesPanel({
     }
   }
 
-  const isAdmin = canCreateOrDeleteEmployees(currentUser)
   const isSelfLimitedEdit =
     editingEmployee !== null &&
     currentUser.role !== 'admin' &&
@@ -328,18 +340,19 @@ export function EmployeesPanel({
               className="h-0.5 w-10 rounded-full bg-gradient-to-r from-violet-500 to-pink-400"
             />
             <p className="bg-gradient-to-r from-orange-500 via-fuchsia-500 to-blue-500 bg-clip-text text-xs font-bold uppercase tracking-[0.22em] text-transparent">
-              Employee Management
+              {isEmployeeRole ? 'Team Roster' : 'Employee Management'}
             </p>
           </div>
           <h1
             id="employee-table-heading"
             className="mt-2 text-2xl font-bold tracking-[-0.03em] text-[#141c2e] md:text-3xl"
           >
-            Team Directory &amp; Reporting Lines
+            {isEmployeeRole ? 'Your Teammates' : 'Team Directory & Reporting Lines'}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {activeCount} active members · {teamHeadsCount} team heads
-            {currentUser.role === 'supervisor' ? ` · ${myTeamCount} direct reports` : ''}
+            {isEmployeeRole
+              ? `${teamMembers.length} ${teamMembers.length === 1 ? 'teammate' : 'teammates'} in ${currentUser.department} · Teammate name and team name only`
+              : `${activeCount} active members · ${teamHeadsCount} team heads${currentUser.role === 'supervisor' ? ` · ${myTeamCount} direct reports` : ''}`}
           </p>
         </div>
 
@@ -377,11 +390,11 @@ export function EmployeesPanel({
       <search className="rounded-2xl border border-violet-100 bg-white/90 p-4 shadow-[0_8px_30px_-12px_rgba(99,102,241,0.15)] backdrop-blur-sm">
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="grid gap-3 md:grid-cols-[1.5fr_1fr_1fr]"
+          className={isEmployeeRole ? 'grid gap-3' : 'grid gap-3 md:grid-cols-[1.5fr_1fr_1fr]'}
         >
           <div className="relative">
             <label htmlFor="emp-search" className="sr-only">
-              Search employees
+              Search teammates
             </label>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -389,46 +402,54 @@ export function EmployeesPanel({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, title, email, or team..."
+              placeholder={
+                isEmployeeRole
+                  ? 'Search teammates by name...'
+                  : 'Search by name, title, email, or team...'
+              }
               className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#0a5cf0] focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
-          <div>
-            <label htmlFor="emp-dept-filter" className="sr-only">
-              Filter by department
-            </label>
-            <select
-              id="emp-dept-filter"
-              value={deptFilter}
-              onChange={(e) => setDeptFilter(e.target.value as 'all' | Department)}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 outline-none transition focus:border-[#0a5cf0] focus:ring-2 focus:ring-blue-100"
-            >
-              <option value="all">All Departments</option>
-              {DEPARTMENTS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!isEmployeeRole && (
+            <>
+              <div>
+                <label htmlFor="emp-dept-filter" className="sr-only">
+                  Filter by department
+                </label>
+                <select
+                  id="emp-dept-filter"
+                  value={deptFilter}
+                  onChange={(e) => setDeptFilter(e.target.value as 'all' | Department)}
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 outline-none transition focus:border-[#0a5cf0] focus:ring-2 focus:ring-blue-100"
+                >
+                  <option value="all">All Departments</option>
+                  {DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <label htmlFor="emp-status-filter" className="sr-only">
-              Filter by status
-            </label>
-            <select
-              id="emp-status-filter"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | EmployeeStatus)}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 outline-none transition focus:border-[#0a5cf0] focus:ring-2 focus:ring-blue-100"
-            >
-              <option value="all">All Statuses</option>
-              <option value="active">Active</option>
-              <option value="on_leave">On Leave</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
+              <div>
+                <label htmlFor="emp-status-filter" className="sr-only">
+                  Filter by status
+                </label>
+                <select
+                  id="emp-status-filter"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as 'all' | EmployeeStatus)}
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-700 outline-none transition focus:border-[#0a5cf0] focus:ring-2 focus:ring-blue-100"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="active">Active</option>
+                  <option value="on_leave">On Leave</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </>
+          )}
         </form>
       </search>
 
@@ -442,38 +463,86 @@ export function EmployeesPanel({
         >
           <table>
             <caption className="sr-only">
-              Employee directory with role, department, supervisor, active tasks, and status
+              {isEmployeeRole
+                ? 'Teammates showing name and team name only'
+                : 'Employee directory with role, department, supervisor, active tasks, and status'}
             </caption>
             <thead>
-              <tr className="border-b border-slate-200 bg-[#fbfbfe] text-left text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
-                <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-4 py-3.5">
-                  Employee
-                </th>
-                <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
-                  Role &amp; Team
-                </th>
-                <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
-                  Team Head
-                </th>
-                <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
-                  Tasks
-                </th>
-                <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
-                  Compensation
-                </th>
-                <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
-                  Status
-                </th>
-                <th
-                  scope="col"
-                  className="border-b border-slate-200 bg-[#fbfbfe] px-4 py-3.5 text-right"
-                >
-                  Actions
-                </th>
-              </tr>
+              {isEmployeeRole ? (
+                <tr className="border-b border-slate-200 bg-[#fbfbfe] text-left text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-4 py-3.5">
+                    Teammate Name
+                  </th>
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-4 py-3.5">
+                    Team Name
+                  </th>
+                </tr>
+              ) : (
+                <tr className="border-b border-slate-200 bg-[#fbfbfe] text-left text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-4 py-3.5">
+                    Employee
+                  </th>
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
+                    Role &amp; Team
+                  </th>
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
+                    Team Head
+                  </th>
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
+                    Tasks
+                  </th>
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
+                    Compensation
+                  </th>
+                  <th scope="col" className="border-b border-slate-200 bg-[#fbfbfe] px-3 py-3.5">
+                    Status
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-b border-slate-200 bg-[#fbfbfe] px-4 py-3.5 text-right"
+                  >
+                    Actions
+                  </th>
+                </tr>
+              )}
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {filtered.map((emp) => {
+                if (isEmployeeRole) {
+                  return (
+                    <tr key={emp.id} className="transition-colors hover:bg-slate-50/70">
+                      <th
+                        scope="row"
+                        className="bg-white px-4 py-3.5 text-left font-normal"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-xs font-bold text-white shadow-sm ${emp.avatarTone || AVATAR_TONES[0]}`}
+                          >
+                            {getInitials(emp.name)}
+                          </span>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate font-semibold text-[#141c2e]">
+                              {emp.name}
+                            </span>
+                            {emp.id === currentUser.id && (
+                              <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#0a5cf0]">
+                                You
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </th>
+                      <td data-label="Team Name" className="px-4 py-3.5">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50/70 px-3 py-1 text-xs font-semibold text-[#141c2e]">
+                          <Building2 className="size-3.5 shrink-0 text-violet-500" />
+                          {emp.department}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                }
+
                 const supervisor = employees.find((s) => s.id === emp.supervisorId)
                 const openTasks = tasks.filter(
                   (t) => t.assigneeId === emp.id && t.status !== 'completed',
@@ -627,8 +696,13 @@ export function EmployeesPanel({
 
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-sm text-slate-500">
-                    No employees matched your filters.
+                  <td
+                    colSpan={isEmployeeRole ? 2 : 7}
+                    className="px-6 py-12 text-center text-sm text-slate-500"
+                  >
+                    {isEmployeeRole
+                      ? 'No teammates matched your search.'
+                      : 'No employees matched your filters.'}
                   </td>
                 </tr>
               )}

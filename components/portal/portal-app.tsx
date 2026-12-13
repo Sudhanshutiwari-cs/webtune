@@ -1171,6 +1171,11 @@ export function PortalApp() {
   }
 
   // Badge counts scoped by active role
+  const scopedEmployeeCount =
+    currentUser.role === 'employee'
+      ? store.employees.filter((e) => e.department === currentUser.department).length
+      : store.employees.length
+
   const scopedTaskCount = store.tasks.filter((t) => {
     if (currentUser.role === 'admin') return t.status !== 'completed'
     if (currentUser.role === 'employee') {
@@ -1227,7 +1232,7 @@ export function PortalApp() {
         onSignOut={handleSignOut}
         onResetDemo={liveSupabase ? undefined : handleResetDemo}
         badges={{
-          employees: store.employees.length,
+          employees: scopedEmployeeCount,
           tasks: scopedTaskCount,
           pendingPayments: scopedPendingPayCount,
         }}

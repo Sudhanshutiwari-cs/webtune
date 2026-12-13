@@ -76,7 +76,7 @@ const ROLE_MATRIX: Array<{
   {
     role: 'employee',
     title: 'Employee',
-    employeesRule: 'View directory & update own status',
+    employeesRule: 'View teammate name & team name only',
     tasksRule: 'Online timer required, upload files/links & submit',
     paymentsRule: 'View earnings & submit claims',
   },
@@ -143,7 +143,10 @@ export function OverviewPanel({
             ? 'My Team Members'
             : 'Department Peers',
       value: `${scopedEmployees.length}`,
-      hint: `${scopedEmployees.filter((e) => e.status === 'active').length} active right now`,
+      hint:
+        currentUser.role === 'employee'
+          ? `Teammates in ${currentUser.department}`
+          : `${scopedEmployees.filter((e) => e.status === 'active').length} active right now`,
       Icon: Users,
       iconBg: 'from-[#ff9a8b] via-[#f472d0] to-[#c26cf5]',
       border: 'from-pink-200 via-violet-200 to-cyan-200',
