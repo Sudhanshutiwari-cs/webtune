@@ -6,10 +6,8 @@ import { useRef, useState, type FormEvent } from 'react'
 import {
   AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Lock,
   Mail,
   ShieldCheck,
@@ -125,8 +123,7 @@ export function PortalLoginScreen({
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto grid max-w-[1200px] gap-8 px-4 pb-16 pt-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:pt-8">
-        {/* Left column: Sign-in Card */}
+      <main className="relative z-10 mx-auto max-w-[540px] px-4 pb-16 pt-6 sm:px-6 lg:pt-12">
         <section
           aria-labelledby="portal-login-heading"
           className="rounded-3xl border border-violet-100 bg-white/95 p-6 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.12)] backdrop-blur-sm sm:p-8"
@@ -268,50 +265,6 @@ export function PortalLoginScreen({
             <span className="font-medium text-slate-600">Currency: INR (₹)</span>
           </div>
         </section>
-
-        {/* Right column: Portal Role Info */}
-        <aside className="space-y-5">
-          <div className="rounded-3xl bg-[#0a0f24] p-6 text-white shadow-xl shadow-indigo-950/20 sm:p-7">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#45d9f5] to-[#25aef5] text-[#0a0f24]">
-                <KeyRound className="size-4" />
-              </span>
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-300">
-                  Credential Provisioning
-                </p>
-                <h2 className="text-lg font-bold tracking-tight">
-                  One Login Across Every Workflow
-                </h2>
-              </div>
-            </div>
-
-            <ul className="mt-5 space-y-3 text-xs leading-relaxed text-slate-300">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-cyan-400" />
-                <span>
-                  <strong className="text-white">Admin</strong> creates new team members with
-                  generated login credentials, creates &amp; approves tasks, and settles INR payouts
-                  with UTR numbers.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-cyan-400" />
-                <span>
-                  <strong className="text-white">Supervisor (Team Head)</strong> assigns and
-                  monitors department tasks without billing or payout visibility.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-cyan-400" />
-                <span>
-                  <strong className="text-white">Employee</strong> clocks Online, tracks task
-                  timers, uploads deliverables/links, and saves Bank or UPI payout details.
-                </span>
-              </li>
-            </ul>
-          </div>
-        </aside>
       </main>
     </div>
   )
