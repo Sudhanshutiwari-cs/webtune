@@ -125,7 +125,7 @@ export const INITIAL_PORTAL_STORE: PortalStore = {
     {
       id: 'emp-1',
       name: 'Hemang Asthana',
-      email: 'aarav@webtunedigitals.com',
+      email: 'hemang@webtunedigitals.com',
       role: 'admin',
       title: 'Firm Owner',
       department: 'Leadership',
@@ -590,7 +590,7 @@ export const INITIAL_PORTAL_STORE: PortalStore = {
   credentialsByEmployeeId: {
     'emp-1': {
       employeeId: 'emp-1',
-      email: 'aarav@webtunedigitals.com',
+      email: 'hemang@webtunedigitals.com',
       password: 'Admin@2026',
       mustChangePassword: false,
       createdAt: '2022-03-14T09:00:00Z',

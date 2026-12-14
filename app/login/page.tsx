@@ -83,16 +83,6 @@ export default function PortalLoginPage() {
     router.push('/portal')
   }
 
-  const handleResetDemo = () => {
-    setStore(INITIAL_PORTAL_STORE)
-    try {
-      window.localStorage.removeItem(PORTAL_STORAGE_KEY)
-    } catch {
-      // Ignore
-    }
-    persistSessionUserId(null)
-  }
-
   if (!ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#fbfbfe] text-sm font-medium text-slate-500">
@@ -105,7 +95,6 @@ export default function PortalLoginPage() {
     <PortalLoginScreen
       store={store}
       onAuthenticated={handleAuthenticated}
-      onResetDemo={isSupabaseConfigured() ? undefined : handleResetDemo}
     />
   )
 }

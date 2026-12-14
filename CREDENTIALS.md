@@ -14,7 +14,7 @@
 
 | Role | Name | Title | Team / Department | Status | Work Email (Login ID) | Initial Password |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Firm Owner (Admin)** | Hemang Asthana | Firm Owner | Leadership | `active` | `aarav@webtunedigitals.com` | `Admin@2026` |
+| **Firm Owner (Admin)** | Hemang Asthana | Firm Owner | Leadership | `active` | `hemang@webtunedigitals.com` | `Admin@2026` |
 | **Supervisor (Team Head)** | Meera Nair | Team Head — SEO & Content | SEO & Content | `active` | `meera@webtunedigitals.com` | `Team@2026` |
 | **Supervisor (Team Head)** | Rohan Deshmukh | Team Head — Web & CRO | Web & CRO | `active` | `rohan@webtunedigitals.com` | `Team@2026` |
 | **Employee** | Ananya Verma | Senior SEO Strategist | SEO & Content | `active` | `ananya@webtunedigitals.com` | `Work@2026` |
@@ -36,7 +36,7 @@
 ---
 
 ## Creating & Resetting Credentials (Admin Workflow)
-1. Sign in at `/login` or `/portal` as **Admin** (`aarav@webtunedigitals.com`).
+1. Sign in at `/login` or `/portal` as **Admin** (`hemang@webtunedigitals.com`).
 2. Open the **Employees** tab and click **Add Employee**.
 3. Fill in profile details and use or regenerate the **Initial Password** under **Portal Login Credentials** (optionally check *"Require employee to set a new personal password on first sign-in"*).
 4. Submit to provision both the Supabase Auth user and `public.employees` record, then copy the invite from the **Employee Added & Credentials Created** dialog.

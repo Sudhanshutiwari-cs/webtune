@@ -10,7 +10,6 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
-  RotateCcw,
   ShieldCheck,
   Users,
 } from 'lucide-react'
@@ -23,7 +22,6 @@ type PortalHeaderProps = {
   currentUser: Employee
   onOpenChangePassword: () => void
   onSignOut: () => void
-  onResetDemo?: () => void
   badges: {
     employees: number
     tasks: number
@@ -44,7 +42,6 @@ export function PortalHeader({
   currentUser,
   onOpenChangePassword,
   onSignOut,
-  onResetDemo,
   badges,
 }: PortalHeaderProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -122,18 +119,6 @@ export function PortalHeader({
               <KeyRound className="size-3.5" />
               <span className="hidden sm:inline">Password</span>
             </button>
-
-            {onResetDemo && (
-              <button
-                type="button"
-                onClick={onResetDemo}
-                title="Reset sample data"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 transition-colors hover:border-blue-200 hover:text-[#0a5cf0]"
-              >
-                <RotateCcw className="size-3.5" />
-                <span className="hidden md:inline">Reset</span>
-              </button>
-            )}
 
             <button
               type="button"

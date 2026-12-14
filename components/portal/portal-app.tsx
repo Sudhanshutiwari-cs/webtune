@@ -89,6 +89,18 @@ export function PortalApp() {
   const [hydrated, setHydrated] = useState(false)
   const [nowMs, setNowMs] = useState<number>(0)
 
+  const upsertEmployeeIntoStore = (employee: Employee) => {
+    setStore((prev) => {
+      const exists = prev.employees.some((e) => e.id === employee.id)
+      return {
+        ...prev,
+        employees: exists
+          ? prev.employees.map((e) => (e.id === employee.id ? employee : e))
+          : [employee, ...prev.employees],
+      }
+    })
+  }
+
   const refreshSupabaseStore = async () => {
     const nextStore = await loadSupabasePortalStore()
     setStore((prev) => ({
@@ -108,10 +120,24 @@ export function PortalApp() {
         try {
           const sessionEmp = await fetchSupabaseSessionEmployee()
           if (sessionEmp && !cancelled) {
-            const nextStore = await loadSupabasePortalStore()
-            if (!cancelled) {
-              setStore(nextStore)
-              setActiveUserId(sessionEmp.id)
+            upsertEmployeeIntoStore(sessionEmp)
+            setActiveUserId(sessionEmp.id)
+            try {
+              const nextStore = await loadSupabasePortalStore()
+              if (!cancelled) {
+                setStore((prev) => ({
+                  ...nextStore,
+                  credentialsByEmployeeId: prev.credentialsByEmployeeId,
+                }))
+              }
+            } catch (loadErr) {
+              if (!cancelled) {
+                setToast(
+                  loadErr instanceof Error
+                    ? loadErr.message
+                    : 'Signed in, but failed to load full workspace tables.',
+                )
+              }
             }
           }
         } catch (err) {
@@ -119,7 +145,7 @@ export function PortalApp() {
             setToast(
               err instanceof Error
                 ? err.message
-                : 'Failed to load portal data from Supabase.',
+                : 'Failed to load portal session from Supabase.',
             )
           }
         } finally {
@@ -405,16 +431,17 @@ export function PortalApp() {
 
   const handleAuthenticated = async (employee: Employee) => {
     if (liveSupabase) {
-      try {
-        await refreshSupabaseStore()
-      } catch (err) {
-        notify(err instanceof Error ? err.message : 'Failed to load workspace data.')
-      }
+      upsertEmployeeIntoStore(employee)
       setActiveUserId(employee.id)
       setActiveTab('overview')
       setReviewTaskId(null)
       setProcessPaymentId(null)
-      notify(`Signed in as ${employee.name}.`)
+      try {
+        await refreshSupabaseStore()
+        notify(`Signed in as ${employee.name}.`)
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Failed to load workspace data.')
+      }
       return
     }
 
@@ -447,24 +474,6 @@ export function PortalApp() {
     setReviewTaskId(null)
     setProcessPaymentId(null)
     setChangePasswordOpen(false)
-  }
-
-  const handleResetDemo = () => {
-    if (liveSupabase) return
-    const keepUser =
-      activeUserId && INITIAL_PORTAL_STORE.employees.some((e) => e.id === activeUserId)
-        ? activeUserId
-        : null
-    setStore(INITIAL_PORTAL_STORE)
-    setActiveUserId(keepUser)
-    setActiveTab('overview')
-    try {
-      window.localStorage.removeItem(PORTAL_STORAGE_KEY)
-    } catch {
-      // Ignore
-    }
-    persistSessionUserId(keepUser)
-    notify('Demo data restored to defaults.')
   }
 
   const handleResetEmployeePassword = async (
@@ -1211,6 +1220,29 @@ export function PortalApp() {
     return recipient ? isInSupervisorScope(currentUser, recipient) : false
   }).length
 
+  const toastOverlay = (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm justify-end"
+    >
+      {toast && (
+        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-violet-200 bg-[#0a0f24] px-4 py-3 text-sm font-medium text-white shadow-xl shadow-indigo-950/30">
+          <CheckCircle2 className="size-4 shrink-0 text-cyan-400" />
+          <span>{toast}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="rounded-lg p-1 text-slate-400 hover:text-white"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+
   if (!hydrated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#fbfbfe] text-sm font-medium text-slate-500">
@@ -1221,11 +1253,13 @@ export function PortalApp() {
 
   if (!signedInEmployee) {
     return (
-      <PortalLoginScreen
-        store={store}
-        onAuthenticated={handleAuthenticated}
-        onResetDemo={liveSupabase ? undefined : handleResetDemo}
-      />
+      <>
+        <PortalLoginScreen
+          store={store}
+          onAuthenticated={handleAuthenticated}
+        />
+        {toastOverlay}
+      </>
     )
   }
 
@@ -1244,7 +1278,6 @@ export function PortalApp() {
         currentUser={currentUser}
         onOpenChangePassword={() => setChangePasswordOpen(true)}
         onSignOut={handleSignOut}
-        onResetDemo={liveSupabase ? undefined : handleResetDemo}
         badges={{
           employees: scopedEmployeeCount,
           tasks: scopedTaskCount,
@@ -1356,26 +1389,7 @@ export function PortalApp() {
       />
 
       {/* Polite status toast */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm justify-end"
-      >
-        {toast && (
-          <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-violet-200 bg-[#0a0f24] px-4 py-3 text-sm font-medium text-white shadow-xl shadow-indigo-950/30">
-            <CheckCircle2 className="size-4 shrink-0 text-cyan-400" />
-            <span>{toast}</span>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Dismiss notification"
-              className="rounded-lg p-1 text-slate-400 hover:text-white"
-            >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
+      {toastOverlay}
     </div>
   )
 }

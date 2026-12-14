@@ -21,13 +21,11 @@ import type { Employee, PortalStore } from '@/lib/portal-types'
 type PortalLoginScreenProps = {
   store: PortalStore
   onAuthenticated: (employee: Employee) => void
-  onResetDemo?: () => void
 }
 
 export function PortalLoginScreen({
   store,
   onAuthenticated,
-  onResetDemo,
 }: PortalLoginScreenProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -105,15 +103,6 @@ export function PortalLoginScreen({
         </Link>
 
         <div className="flex items-center gap-2.5">
-          {onResetDemo && (
-            <button
-              type="button"
-              onClick={onResetDemo}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:text-[#0a5cf0]"
-            >
-              Restore Demo Data
-            </button>
-          )}
           <Link
             href="/"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:text-[#0a5cf0]"

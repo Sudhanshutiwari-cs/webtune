@@ -179,8 +179,9 @@ export async function signInWithSupabase(
   password: string,
 ): Promise<{ employee: Employee }> {
   const supabase = getSupabaseBrowserClient()
-  const { error: signInErr } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
+  const normalized = email.trim().toLowerCase()
+  const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+    email: normalized,
     password,
   })
 
@@ -189,15 +190,55 @@ export async function signInWithSupabase(
   }
 
   const { data: empRow, error: rpcErr } = await supabase.rpc('record_portal_login')
-  if (rpcErr || !empRow) {
-    await supabase.auth.signOut()
-    throw new Error(
-      rpcErr?.message ||
-        'This account is not linked to an active Webtune employee profile.',
-    )
+  if (!rpcErr && empRow) {
+    return { employee: mapDbEmployee(empRow as DbEmployeeRow) }
   }
 
-  return { employee: mapDbEmployee(empRow as DbEmployeeRow) }
+  if (rpcErr?.message?.toLowerCase().includes('inactive')) {
+    await supabase.auth.signOut()
+    throw new Error(rpcErr.message)
+  }
+
+  // Fallback direct lookup in case RPC has not been applied or session propagation lagged
+  const authUid = signInData.user?.id
+  if (authUid) {
+    const { data: byUid } = await supabase
+      .from('employees')
+      .select('*')
+      .eq('auth_user_id', authUid)
+      .maybeSingle()
+
+    if (byUid) {
+      const mapped = mapDbEmployee(byUid as DbEmployeeRow)
+      if (mapped.status === 'inactive') {
+        await supabase.auth.signOut()
+        throw new Error('This employee account is inactive. Contact your Firm Owner.')
+      }
+      return { employee: mapped }
+    }
+  }
+
+  const { data: byEmail, error: emailLookupErr } = await supabase
+    .from('employees')
+    .select('*')
+    .ilike('email', normalized)
+    .maybeSingle()
+
+  if (byEmail) {
+    const mapped = mapDbEmployee(byEmail as DbEmployeeRow)
+    if (mapped.status === 'inactive') {
+      await supabase.auth.signOut()
+      throw new Error('This employee account is inactive. Contact your Firm Owner.')
+    }
+    return { employee: mapped }
+  }
+
+  await supabase.auth.signOut()
+  throw new Error(
+    rpcErr?.message ||
+      emailLookupErr?.message ||
+      'This account is not linked to an active Webtune profile.',
+  )
 }
 
 export async function signOutFromSupabase(): Promise<void> {
@@ -208,20 +249,35 @@ export async function signOutFromSupabase(): Promise<void> {
 export async function fetchSupabaseSessionEmployee(): Promise<Employee | null> {
   const supabase = getSupabaseBrowserClient()
   const { data: sessionData } = await supabase.auth.getSession()
-  const user = sessionData.session?.user
+  let user = sessionData.session?.user ?? null
+
+  if (!user) {
+    const { data: userData } = await supabase.auth.getUser()
+    user = userData.user ?? null
+  }
   if (!user) return null
 
-  const { data, error } = await supabase
+  const { data: byUid } = await supabase
     .from('employees')
     .select('*')
     .eq('auth_user_id', user.id)
     .maybeSingle()
 
-  if (error || !data) {
+  let row = byUid as DbEmployeeRow | null
+  if (!row && user.email) {
+    const { data: byEmail } = await supabase
+      .from('employees')
+      .select('*')
+      .ilike('email', user.email)
+      .maybeSingle()
+    row = (byEmail as DbEmployeeRow | null) ?? null
+  }
+
+  if (!row) {
     return null
   }
 
-  const mapped = mapDbEmployee(data as DbEmployeeRow)
+  const mapped = mapDbEmployee(row)
   if (mapped.status === 'inactive') {
     await supabase.auth.signOut()
     return null
@@ -266,15 +322,19 @@ export async function loadSupabasePortalStore(): Promise<PortalStore> {
 
   const signedUrlMap = new Map<string, string>()
   if (allAttachmentPaths.length > 0) {
-    const { data: signedList } = await supabase.storage
-      .from('task-attachments')
-      .createSignedUrls(allAttachmentPaths, 3600)
-    if (signedList) {
-      for (const item of signedList) {
-        if (item.path && item.signedUrl) {
-          signedUrlMap.set(item.path, item.signedUrl)
+    try {
+      const { data: signedList } = await supabase.storage
+        .from('task-attachments')
+        .createSignedUrls(allAttachmentPaths, 3600)
+      if (signedList) {
+        for (const item of signedList) {
+          if (item.path && item.signedUrl) {
+            signedUrlMap.set(item.path, item.signedUrl)
+          }
         }
       }
+    } catch {
+      // Ignore storage signed URL failure so workspace data still loads
     }
   }
 

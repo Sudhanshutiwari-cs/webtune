@@ -67,12 +67,28 @@ export function hydratePortalStore(nowMs: number): PortalStore {
       return patchPresenceTimestamps(INITIAL_PORTAL_STORE, nowMs)
     }
 
+    const migratedEmployees = parsed.employees.map((emp) =>
+      emp.id === 'emp-1' && normalizeEmail(emp.email) === 'aarav@webtunedigitals.com'
+        ? { ...emp, name: 'Hemang Asthana', email: 'hemang@webtunedigitals.com' }
+        : emp,
+    )
+
     const mergedCredentials: Record<string, EmployeeCredential> = {
       ...INITIAL_PORTAL_STORE.credentialsByEmployeeId,
       ...(parsed.credentialsByEmployeeId ?? {}),
     }
 
-    for (const emp of parsed.employees) {
+    if (
+      mergedCredentials['emp-1'] &&
+      normalizeEmail(mergedCredentials['emp-1'].email) === 'aarav@webtunedigitals.com'
+    ) {
+      mergedCredentials['emp-1'] = {
+        ...mergedCredentials['emp-1'],
+        email: 'hemang@webtunedigitals.com',
+      }
+    }
+
+    for (const emp of migratedEmployees) {
       if (!mergedCredentials[emp.id]) {
         mergedCredentials[emp.id] = {
           employeeId: emp.id,
@@ -86,7 +102,7 @@ export function hydratePortalStore(nowMs: number): PortalStore {
 
     return patchPresenceTimestamps(
       {
-        employees: parsed.employees,
+        employees: migratedEmployees,
         tasks: parsed.tasks,
         payments: parsed.payments,
         presenceByEmployee: parsed.presenceByEmployee ?? INITIAL_PORTAL_STORE.presenceByEmployee,
@@ -114,15 +130,26 @@ function patchPresenceTimestamps(store: PortalStore, nowMs: number): PortalStore
   }
 }
 
+let inMemorySessionUserId: string | null = null
+
 export function loadSavedSessionUserId(): string | null {
   try {
-    return window.localStorage.getItem(SESSION_STORAGE_KEY)
+    const val = window.localStorage.getItem(SESSION_STORAGE_KEY)
+    if (val) return val
   } catch {
-    return null
+    // Fallback below
   }
+  try {
+    const val = window.sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (val) return val
+  } catch {
+    // Fallback to memory
+  }
+  return inMemorySessionUserId
 }
 
 export function persistSessionUserId(userId: string | null): void {
+  inMemorySessionUserId = userId
   try {
     if (userId) {
       window.localStorage.setItem(SESSION_STORAGE_KEY, userId)
@@ -130,7 +157,16 @@ export function persistSessionUserId(userId: string | null): void {
       window.localStorage.removeItem(SESSION_STORAGE_KEY)
     }
   } catch {
-    // Ignore storage errors
+    // Fallback to sessionStorage
+  }
+  try {
+    if (userId) {
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, userId)
+    } else {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    }
+  } catch {
+    // Memory fallback already set
   }
 }
 
