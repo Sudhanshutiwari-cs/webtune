@@ -19,6 +19,7 @@ import {
   canAssignTask,
   canCreateOrDeleteEmployees,
   canCreateTask,
+  canDeletePayment,
   canDeleteTask,
   canDisbursePayment,
   canEditEmployee,
@@ -35,6 +36,7 @@ import {
   dbCreateEmployeeWithCredentials,
   dbCreatePayment,
   dbDeleteEmployee,
+  dbDeletePayment,
   dbDeleteTask,
   dbDisbursePaymentWithUtr,
   dbLogTaskHours,
@@ -1192,6 +1194,29 @@ export function PortalApp() {
     notify(`${paymentId} declined.`)
   }
 
+  const handleDeletePayment = async (paymentId: string) => {
+    const payment = store.payments.find((p) => p.id === paymentId)
+    if (!payment || !canDeletePayment(currentUser)) return
+
+    if (liveSupabase) {
+      if (!payment.dbId) return
+      try {
+        await dbDeletePayment(payment.dbId)
+        await refreshSupabaseStore()
+        notify(`Deleted payment entry ${paymentId}.`)
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Unable to delete payment entry.')
+      }
+      return
+    }
+
+    setStore((prev) => ({
+      ...prev,
+      payments: prev.payments.filter((p) => p.id !== paymentId),
+    }))
+    notify(`Deleted payment entry ${paymentId}.`)
+  }
+
   // Badge counts scoped by active role (excludes Firm Owner from employee counts)
   const staffEmployees = store.employees.filter((e) => e.role !== 'admin')
   const scopedEmployeeCount =
@@ -1370,6 +1395,7 @@ export function PortalApp() {
               onUpdatePayoutDetails={handleUpdatePayoutDetails}
               onDisburse={handleDisbursePayment}
               onReject={handleRejectPayment}
+              onDeletePayment={handleDeletePayment}
               initialProcessPaymentId={processPaymentId}
               onClearInitialProcessPayment={() => setProcessPaymentId(null)}
             />

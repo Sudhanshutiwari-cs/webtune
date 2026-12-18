@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Trash2,
   Wallet,
   XCircle,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ import {
   PAYMENT_STATUS_META,
   PAYMENT_TYPE_LABELS,
   PAYOUT_MODE_LABELS,
+  canDeletePayment,
   canDisbursePayment,
   canRejectPayment,
   formatCurrency,
@@ -45,6 +47,7 @@ type PaymentsPanelProps = {
   onUpdatePayoutDetails: (employeeId: string, details: PayoutDetails) => void
   onDisburse: (paymentId: string, utrNumber: string) => void
   onReject: (paymentId: string) => void
+  onDeletePayment: (paymentId: string) => Promise<void> | void
   initialProcessPaymentId?: string | null
   onClearInitialProcessPayment?: () => void
 }
@@ -59,6 +62,7 @@ export function PaymentsPanel({
   onUpdatePayoutDetails,
   onDisburse,
   onReject,
+  onDeletePayment,
   initialProcessPaymentId,
   onClearInitialProcessPayment,
 }: PaymentsPanelProps) {
@@ -70,6 +74,8 @@ export function PaymentsPanel({
   const [payrollOpen, setPayrollOpen] = useState(false)
   const [payrollPeriod, setPayrollPeriod] = useState('Dec 2026')
   const [receiptTarget, setReceiptTarget] = useState<Payment | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null)
+  const canDelete = canDeletePayment(currentUser)
 
   // Employee payout mode editor
   const [payoutOpen, setPayoutOpen] = useState(false)
@@ -650,6 +656,17 @@ export function PaymentsPanel({
                           <FileText className="size-3.5" />
                           Slip
                         </button>
+
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(payment)}
+                            aria-label={`Delete payment ${payment.id}`}
+                            className="inline-flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:text-rose-600"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1315,6 +1332,61 @@ export function PaymentsPanel({
                 </button>
               </div>
             </form>
+          )
+        })()}
+      </PortalDialog>
+      {/* Delete Payment Entry Confirmation */}
+      <PortalDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Payment Entry?"
+        subtitle="This permanently removes the selected ledger record."
+      >
+        {deleteTarget && (() => {
+          const emp = employees.find((e) => e.id === deleteTarget.employeeId)
+          return (
+            <div className="space-y-5">
+              <p className="text-sm text-slate-600">
+                Delete <strong className="text-[#141c2e]">{deleteTarget.id}</strong> (
+                {PAYMENT_TYPE_LABELS[deleteTarget.type]} ·{' '}
+                <strong className="text-[#141c2e]">{formatCurrency(deleteTarget.amount)}</strong>) for{' '}
+                <strong className="text-[#141c2e]">{emp?.name ?? 'Unknown'}</strong>?
+              </p>
+
+              {deleteTarget.status === 'paid' && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <span>
+                    This entry is already marked Paid
+                    {deleteTarget.utrNumber ? ` (UTR: ${deleteTarget.utrNumber})` : ''}. Deleting it
+                    will remove the settlement record from payroll totals.
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setDeleteTarget(null)}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const id = deleteTarget.id
+                    setDeleteTarget(null)
+                    await onDeletePayment(id)
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+                >
+                  <Trash2 className="size-4" />
+                  Delete Entry
+                </button>
+              </div>
+            </div>
           )
         })()}
       </PortalDialog>

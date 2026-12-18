@@ -800,3 +800,7 @@ export function canRejectPayment(
   if (payment.status === 'paid' || payment.status === 'rejected') return false
   return actor.role === 'admin'
 }
+
+export function canDeletePayment(actor: Employee): boolean {
+  return actor.role === 'admin'
+}

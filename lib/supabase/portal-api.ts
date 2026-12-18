@@ -839,3 +839,9 @@ export async function dbRejectPayment(paymentDbId: string): Promise<void> {
     .eq('id', paymentDbId)
   if (error) throw new Error(error.message)
 }
+
+export async function dbDeletePayment(paymentDbId: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient()
+  const { error } = await supabase.from('payments').delete().eq('id', paymentDbId)
+  if (error) throw new Error(error.message)
+}
