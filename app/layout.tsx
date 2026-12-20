@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   description:
     'Fast-growing tech companies trust Webtune Digitals with website development, SEO, and conversion rate optimization.',
   generator: 'v0.app',
+  verification: {
+    google: 'q9MFVn4IAU9MOUM1UcJ9ONMuLmTXVBGorSym-Mz0DV4',
+  },
   icons: {
     icon: [
       {
